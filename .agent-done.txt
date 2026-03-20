@@ -1,0 +1,7 @@
+DONE — 2026-03-20
+
+All 9 bugs fixed, 5+ features implemented (undo, manual score entry, win screen with buttons,
+turn history, legs/sets support, persistent stats). 27 tests pass. flutter analyze: 0 issues.
+APK builds cleanly at build/app/outputs/flutter-apk/app-debug.apk.
+
+See CHANGES.md for full details.

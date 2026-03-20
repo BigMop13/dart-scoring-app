@@ -1,8 +1,8 @@
 class CheckoutSuggestion {
   final String path;
   final List<String> darts;
-  
-  CheckoutSuggestion({
+
+  const CheckoutSuggestion({
     required this.path,
     required this.darts,
   });
@@ -11,10 +11,9 @@ class CheckoutSuggestion {
 class DartMath {
   // Maximum checkout score (170)
   static const int maxCheckout = 170;
-  
+
   // Common checkout combinations
-  // Format: score -> [dart1, dart2, dart3] where each dart is "T20", "D20", "20", "BULL", etc.
-  // Note: Some scores may be null if no valid checkout exists
+  // Format: score -> [dart1, dart2, dart3]
   static final Map<int, List<String>?> _checkoutMap = {
     170: ['T20', 'T20', 'BULL'],
     167: ['T20', 'T19', 'BULL'],
@@ -80,7 +79,7 @@ class DartMath {
     102: ['T20', 'S2', 'D20'],
     101: ['T20', 'S1', 'D20'],
     100: ['T20', 'D20'],
-    99: null, // No valid checkout - requires D24 which doesn't exist
+    99: null, // No valid checkout
     98: ['T20', 'D19'],
     97: ['T19', 'D20'],
     96: ['T20', 'D18'],
@@ -100,7 +99,7 @@ class DartMath {
     82: ['T18', 'D14'],
     81: ['T19', 'D12'],
     80: ['T20', 'D10'],
-    79: ['T13', 'D20'], // T13 (39) + D20 (40) = 79
+    79: ['T13', 'D20'],
     78: ['T18', 'D12'],
     77: ['T19', 'D10'],
     76: ['T20', 'D8'],
@@ -130,7 +129,7 @@ class DartMath {
     52: ['T20'],
     51: ['T17'],
     50: ['BULL'],
-    49: ['T15', 'D2'], // T15 (45) + D2 (4) = 49
+    49: ['T15', 'D2'],
     48: ['T16'],
     47: ['T15', 'D1'],
     46: ['T14', 'D2'],
@@ -138,7 +137,7 @@ class DartMath {
     44: ['T12', 'D4'],
     43: ['T13', 'D2'],
     42: ['T14'],
-    41: ['T13', 'D1'], // T13 (39) + D1 (2) = 41
+    41: ['T13', 'D1'],
     40: ['D20'],
     39: ['T13'],
     38: ['D19'],
@@ -179,75 +178,34 @@ class DartMath {
     3: ['T1'],
     2: ['D1'],
   };
-  
-  /// Get checkout suggestion for a given score
-  /// Returns null if score is invalid (bust, > 170, or cannot finish on double)
+
+  /// Get checkout suggestion for a given score.
+  /// Returns null if score is invalid (> 170, < 2, or no valid checkout exists).
   static CheckoutSuggestion? getCheckoutSuggestion(int score) {
-    // Invalid scores
-    if (score < 2 || score > maxCheckout) {
-      return null;
-    }
-    
-    // Score must be even to finish on double (except for some edge cases)
-    // Actually, scores can be odd if they can be finished with triple + double
-    // But score of 1 is always invalid
-    if (score == 1) {
-      return null;
-    }
-    
-    // Check if we have a direct checkout path
+    if (score < 2 || score > maxCheckout) return null;
+    if (score == 1) return null;
+
     if (_checkoutMap.containsKey(score)) {
       final darts = _checkoutMap[score];
-      // Skip null entries (invalid checkouts)
-      if (darts == null) {
-        return null;
-      }
-      // Validate the checkout path
-      if (_isValidCheckoutPath(darts, score)) {
-        return CheckoutSuggestion(
-          path: darts.join(' '),
-          darts: darts,
-        );
-      }
+      if (darts == null) return null;
+      return CheckoutSuggestion(path: darts.join(' '), darts: darts);
     }
-    
-    // For scores not in the map, try to find a valid checkout
-    // This handles edge cases and provides fallback logic
+
     return _calculateCheckout(score);
   }
-  
-  /// Validate that a checkout path is correct
-  static bool _isValidCheckoutPath(List<String> darts, int targetScore) {
-    // Check if path contains invalid entries (like D-1, D21, etc.)
-    for (var dart in darts) {
-      if (dart.contains('D-') || dart.contains('D21') || 
-          dart.contains('D22') || dart.contains('D23') || 
-          dart.contains('D24') || dart.contains('D25') && !dart.contains('BULL')) {
-        return false;
-      }
-    }
-    return true;
-  }
-  
-  /// Calculate checkout path for scores not in the predefined map
+
+  /// Calculate checkout path for scores not in the predefined map.
   static CheckoutSuggestion? _calculateCheckout(int score) {
-    // Try to find a valid checkout ending on double
-    // Strategy: Try to use high-value triples first, then finish on double
-    
-    // For scores that can be finished with a single dart (double)
     if (score <= 40 && score % 2 == 0) {
       return CheckoutSuggestion(
         path: 'D${score ~/ 2}',
         darts: ['D${score ~/ 2}'],
       );
     }
-    
-    // For scores that need two darts
+
     if (score <= 100) {
-      // Try triple + double
       for (int triple = 20; triple >= 1; triple--) {
-        int tripleValue = triple * 3;
-        int remaining = score - tripleValue;
+        final remaining = score - triple * 3;
         if (remaining > 0 && remaining <= 40 && remaining % 2 == 0) {
           return CheckoutSuggestion(
             path: 'T$triple D${remaining ~/ 2}',
@@ -256,49 +214,39 @@ class DartMath {
         }
       }
     }
-    
-    // For scores that need three darts
-    // Try two triples + double
-    for (int triple1 = 20; triple1 >= 1; triple1--) {
-      for (int triple2 = 20; triple2 >= 1; triple2--) {
-        int totalTriples = (triple1 * 3) + (triple2 * 3);
-        int remaining = score - totalTriples;
+
+    for (int t1 = 20; t1 >= 1; t1--) {
+      for (int t2 = 20; t2 >= 1; t2--) {
+        final remaining = score - t1 * 3 - t2 * 3;
         if (remaining > 0 && remaining <= 40 && remaining % 2 == 0) {
           return CheckoutSuggestion(
-            path: 'T$triple1 T$triple2 D${remaining ~/ 2}',
-            darts: ['T$triple1', 'T$triple2', 'D${remaining ~/ 2}'],
+            path: 'T$t1 T$t2 D${remaining ~/ 2}',
+            darts: ['T$t1', 'T$t2', 'D${remaining ~/ 2}'],
           );
         }
       }
     }
-    
-    // If no valid checkout found, return null
+
     return null;
   }
-  
-  /// Check if a score is a bust (cannot finish)
+
+  /// Check if a dart score causes a bust.
+  ///
+  /// A bust occurs when:
+  /// - The score goes BELOW zero (overshot)
+  /// - The score lands exactly on 1 (cannot finish on a double from 1)
+  ///
+  /// NOTE: A score of exactly 0 is NOT considered a bust here — it may be a
+  /// valid checkout (last dart was a double) or an invalid checkout attempt
+  /// (last dart was not a double). That distinction is the caller's
+  /// responsibility and is handled in submitScore() / _submitTurn().
   static bool isBust(int currentScore, int dartScore) {
-    int newScore = currentScore - dartScore;
-    
-    // Bust conditions:
-    // 1. Score goes below 2
-    // 2. Score equals 1 (cannot finish)
-    // 3. Score is odd and less than 2 (impossible to finish on double)
-    
-    if (newScore < 2) {
-      return true;
-    }
-    
-    if (newScore == 1) {
-      return true;
-    }
-    
-    return false;
+    final newScore = currentScore - dartScore;
+    return newScore < 0 || newScore == 1;
   }
-  
-  /// Check if score can potentially finish (is in checkout range)
+
+  /// Check if score is in valid checkout range (2–170).
   static bool isInCheckoutRange(int score) {
     return score >= 2 && score <= maxCheckout;
   }
 }
-

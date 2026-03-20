@@ -19,15 +19,14 @@ class MyApp extends StatelessWidget {
         debugShowCheckedModeBanner: false,
         theme: ThemeData(
           useMaterial3: true,
-          colorScheme: ColorScheme.dark(
+          // Bug 8 fix: removed deprecated `background`/`onBackground` fields.
+          colorScheme: const ColorScheme.dark(
             primary: Colors.green,
             secondary: Colors.orange,
-            surface: const Color(0xFF1E1E1E),
-            background: Colors.black,
+            surface: Color(0xFF1E1E1E),
             onPrimary: Colors.white,
             onSecondary: Colors.white,
             onSurface: Colors.white,
-            onBackground: Colors.white,
             brightness: Brightness.dark,
           ),
           scaffoldBackgroundColor: Colors.black,
@@ -46,18 +45,15 @@ class MyApp extends StatelessWidget {
               color: Colors.white,
               fontWeight: FontWeight.bold,
             ),
-            titleMedium: TextStyle(
-              color: Colors.white,
-            ),
-            bodyLarge: TextStyle(
-              color: Colors.white,
-            ),
+            titleMedium: TextStyle(color: Colors.white),
+            bodyLarge: TextStyle(color: Colors.white),
           ),
           elevatedButtonTheme: ElevatedButtonThemeData(
             style: ElevatedButton.styleFrom(
               backgroundColor: const Color(0xFF2D2D2D),
               foregroundColor: Colors.white,
-              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+              padding:
+                  const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(8),
               ),
